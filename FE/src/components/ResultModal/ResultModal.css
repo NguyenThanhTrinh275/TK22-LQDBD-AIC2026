@@ -1,0 +1,92 @@
+.modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: rgba(0, 0, 0, 0.75);
+}
+
+.modal-box {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+    max-width: 900px;
+    max-height: 100%;
+    padding: 16px;
+    overflow-y: auto;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.modal-header h2 {
+    font-size: 18px;
+    color: var(--color-primary);
+}
+
+.modal-close {
+    padding: 6px 12px;
+    color: var(--color-text);
+    background: transparent;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.modal-close:hover {
+    color: #f87171;
+    border-color: #f87171;
+}
+
+.modal-video {
+    width: 100%;
+    max-height: 55vh;
+    background: black;
+    border-radius: 8px;
+}
+
+.modal-frame {
+    font-size: 18px;
+    font-weight: bold;
+}
+
+.modal-hint {
+    font-size: 12px;
+    opacity: 0.6;
+}
+
+.modal-box>* {
+    flex-shrink: 0;
+}
+
+.modal-submit {
+    align-self: flex-start;
+    padding: 10px 16px;
+    font-weight: bold;
+    color: var(--color-bg);
+    background: var(--color-primary);
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.modal-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.modal-submit:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}

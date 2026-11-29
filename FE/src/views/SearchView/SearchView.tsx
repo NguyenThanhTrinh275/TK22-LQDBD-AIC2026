@@ -5,6 +5,10 @@ import type { ActionQuery } from '../../types/action'
 import { createActionQuery } from '../../utils/createActionQuery'
 import './SearchView.css'
 
+import ResultGrid from '../../components/ResultGrid/ResultGrid'
+import { MOCK_RESULTS } from '../../mocks/results'
+import type { SearchResult } from '../../types/result'
+
 function hasContent(action: ActionQuery) {
     return (
         action.description.trim() !== '' ||
@@ -16,8 +20,8 @@ function hasContent(action: ActionQuery) {
 
 function SearchView() {
     const [actions, setActions] = useState<ActionQuery[]>(() => [createActionQuery()])
-    const [searchedActions, setSearchedActions] = useState<ActionQuery[]>([])
     const [error, setError] = useState('')
+    const [results, setResults] = useState<SearchResult[]>(MOCK_RESULTS)
 
     function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault()
@@ -26,12 +30,12 @@ function SearchView() {
 
         if (filledActions.length === 0) {
             setError('Hãy nhập ít nhất một điều kiện tìm kiếm.')
-            setSearchedActions([])
+            setResults([])
             return
         }
 
         setError('')
-        setSearchedActions(filledActions)
+        setResults(MOCK_RESULTS) // Replace with actual search results
     }
 
     return (
@@ -49,10 +53,10 @@ function SearchView() {
             <section className="search-results">
                 {error && <p className="search-error">{error}</p>}
 
-                {searchedActions.length === 0 ? (
+                {results.length === 0 ? (
                     <p>Kết quả tìm kiếm sẽ hiển thị ở đây</p>
                 ) : (
-                    <pre>{JSON.stringify(searchedActions, null, 2)}</pre>
+                    <ResultGrid results={results} />
                 )}
             </section>
         </div>

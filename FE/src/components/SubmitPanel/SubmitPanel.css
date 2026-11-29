@@ -1,0 +1,68 @@
+.submit-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px;
+    background: var(--color-bg);
+    border: 1px solid var(--color-primary);
+    border-radius: 10px;
+}
+
+.submit-panel h3 {
+    font-size: 15px;
+}
+
+.submit-panel label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 13px;
+}
+
+.submit-panel select,
+.submit-panel input {
+    padding: 8px 10px;
+    color: var(--color-text);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+}
+
+.submit-panel pre {
+    padding: 10px;
+    overflow-x: auto;
+    font-size: 12px;
+    background: var(--color-surface);
+    border-radius: 8px;
+}
+
+.submit-warning {
+    font-size: 13px;
+    color: #fbbf24;
+}
+
+.submit-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.submit-actions button {
+    padding: 8px 16px;
+    color: var(--color-text);
+    background: transparent;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.submit-actions .submit-confirm {
+    color: var(--color-bg);
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+}
+
+.submit-actions button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
