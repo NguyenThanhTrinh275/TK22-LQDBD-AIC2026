@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react'
 import { useTrake } from '../../context/trakeContext'
 import { useVideoShortcuts } from '../../hooks/useVideoShortcuts'
-import type { SearchResult } from '../../types/result'
 import type { SubmitCandidate } from '../../types/submission'
 import { formatTime } from '../../utils/formatTime'
 import { getKeyframeUrl } from '../../utils/getKeyframeUrl'

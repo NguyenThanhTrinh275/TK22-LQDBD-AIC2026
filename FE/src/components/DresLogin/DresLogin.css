@@ -1,0 +1,106 @@
+.dres-button,
+.dres-box button {
+    padding: 8px 14px;
+    font: inherit;
+    font-size: 14px;
+    color: var(--color-text);
+    background: transparent;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.dres-button.connected {
+    border-color: #4ade80;
+}
+
+.dres-box button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.dres-box .dres-primary {
+    color: var(--color-bg);
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+}
+
+.dres-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.7);
+}
+
+.dres-box {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 360px;
+    max-width: 90vw;
+    padding: 20px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+}
+
+.dres-box-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.dres-box-header h2 {
+    font-size: 18px;
+}
+
+.dres-divider {
+    font-size: 13px;
+    text-align: center;
+    opacity: 0.7;
+}
+
+.dres-form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.dres-form input {
+    padding: 10px 12px;
+    font: inherit;
+    color: var(--color-text);
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+}
+
+.dres-error {
+    font-size: 13px;
+    color: #f87171;
+}
+
+.evaluation-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.dres-box .evaluation.active {
+    color: var(--color-bg);
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+}
+
+button.dres-gate:enabled {
+    padding: 8px 16px;
+    font-weight: bold;
+    color: var(--color-bg);
+    background: #fbbf24;
+    border: 1px solid #fbbf24;
+    border-radius: 8px;
+    cursor: pointer;
+}

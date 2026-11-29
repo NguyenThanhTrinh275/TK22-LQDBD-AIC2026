@@ -1,10 +1,13 @@
 import { useState } from 'react'
+import { useDres } from '../../context/dresContext'
 import { useTrake } from '../../context/trakeContext'
 import { formatTime } from '../../utils/formatTime'
+import DresGate from '../DresLogin/DresGate'
 import './TrakePanel.css'
 import { useTaskMode } from '../../context/taskModeContext'
 
 function TrakePanel() {
+    const { evaluationId } = useDres()
     const { mode } = useTaskMode()
     const { frames, removeFrame, clearFrames } = useTrake()
     const [isOpen, setIsOpen] = useState(true)
@@ -16,17 +19,18 @@ function TrakePanel() {
     const videoId = frames[0].videoId
     const frameIds = frames.map((frame) => frame.frameId)
     const preview = `TR-${videoId}-${frameIds.join(',')}`
-    const isConfirming = confirmText === preview
-    const isSent = sentText === preview
+    const sendKey = `${evaluationId} ${preview}`
+    const isConfirming = confirmText === sendKey
+    const isSent = sentText === sendKey
 
     function handleSubmit() {
         if (!isConfirming) {
-            setConfirmText(preview)
+            setConfirmText(sendKey)
             return
         }
 
-        console.log('Gửi TRAKE (giả lập):', { mode: 'trake', videoId, frameIds })
-        setSentText(preview)
+        console.log('Gửi TRAKE (giả lập):', { evaluationId, mode: 'trake', videoId, frameIds })
+        setSentText(sendKey)
     }
 
     function getSubmitLabel() {
@@ -65,14 +69,16 @@ function TrakePanel() {
                         <button type="button" onClick={clearFrames}>
                             Xóa chuỗi
                         </button>
-                        <button
-                            type="button"
-                            className="trake-submit"
-                            disabled={isSent}
-                            onClick={handleSubmit}
-                        >
-                            {getSubmitLabel()}
-                        </button>
+                        <DresGate>
+                            <button
+                                type="button"
+                                className="trake-submit"
+                                disabled={isSent}
+                                onClick={handleSubmit}
+                            >
+                                {getSubmitLabel()}
+                            </button>
+                        </DresGate>
                     </div>
                 </div>
             )}

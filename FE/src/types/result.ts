@@ -7,11 +7,15 @@ export type Keyframe = {
 
 export type SearchResult = Keyframe & {
     score: number
+    shot_start_frame: number
+    shot_end_frame: number
 }
 
-export type VideoGroup = {
-    video_id: string
+export type GroupMode = 'none' | 'video' | 'shot'
+
+export type ResultGroup = {
+    key: string
+    title: string
     averageScore: number
     frames: SearchResult[]
 }
-

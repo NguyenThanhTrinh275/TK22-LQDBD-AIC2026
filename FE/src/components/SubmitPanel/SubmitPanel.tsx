@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { SubmitCandidate, SubmitMode } from '../../types/submission'
 import { buildDresPayload } from '../../utils/buildDresPayload'
+import DresGate from '../DresLogin/DresGate'
 import './SubmitPanel.css'
 
 type SubmitPanelProps = {
@@ -54,14 +55,16 @@ function SubmitPanel({ mode, candidate, onCancel }: SubmitPanelProps) {
                 <button type="button" onClick={onCancel}>
                     Hủy
                 </button>
-                <button
-                    type="button"
-                    className="submit-confirm"
-                    disabled={isMissingAnswer || isSent}
-                    onClick={handleConfirm}
-                >
-                    {isSent ? '✓ Đã nộp (giả lập)' : 'Xác nhận nộp'}
-                </button>
+                <DresGate>
+                    <button
+                        type="button"
+                        className="submit-confirm"
+                        disabled={isMissingAnswer || isSent}
+                        onClick={handleConfirm}
+                    >
+                        {isSent ? '✓ Đã nộp (giả lập)' : 'Xác nhận nộp'}
+                    </button>
+                </DresGate>
             </div>
         </div>
     )

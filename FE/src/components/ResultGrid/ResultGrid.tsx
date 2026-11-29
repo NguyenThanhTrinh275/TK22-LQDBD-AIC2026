@@ -1,10 +1,16 @@
 import { useState } from 'react'
-import type { SearchResult } from '../../types/result'
-import { groupByVideo } from '../../utils/groupByVideo'
+import type { GroupMode, SearchResult } from '../../types/result'
+import { groupByShot, groupByVideo } from '../../utils/groupResults'
 import ResultModal from '../ResultModal/ResultModal'
+import GroupList from './GroupList'
 import ResultCard from './ResultCard'
-import VideoGroupList from './VideoGroupList'
 import './ResultGrid.css'
+
+const GROUP_OPTIONS: { value: GroupMode; label: string }[] = [
+    { value: 'none', label: 'Không gom' },
+    { value: 'video', label: 'Theo video' },
+    { value: 'shot', label: 'Theo shot' },
+]
 
 type ResultGridProps = {
     results: SearchResult[]
@@ -12,25 +18,11 @@ type ResultGridProps = {
 
 function ResultGrid({ results }: ResultGridProps) {
     const [selected, setSelected] = useState<SearchResult | null>(null)
-    const [isGrouped, setIsGrouped] = useState(false)
+    const [groupMode, setGroupMode] = useState<GroupMode>('none')
 
-    return (
-        <>
-            <div className="result-toolbar">
-                <p>Số kết quả: {results.length}</p>
-
-                <button
-                    type="button"
-                    className={isGrouped ? 'group-button active' : 'group-button'}
-                    onClick={() => setIsGrouped(!isGrouped)}
-                >
-                    Gom theo video: {isGrouped ? 'BẬT' : 'TẮT'}
-                </button>
-            </div>
-
-            {isGrouped ? (
-                <VideoGroupList groups={groupByVideo(results)} onSelect={setSelected} />
-            ) : (
+    function renderResults() {
+        if (groupMode === 'none') {
+            return (
                 <div className="result-grid">
                     {results.map((result) => (
                         <ResultCard
@@ -40,7 +32,38 @@ function ResultGrid({ results }: ResultGridProps) {
                         />
                     ))}
                 </div>
-            )}
+            )
+        }
+
+        const groups = groupMode === 'video' ? groupByVideo(results) : groupByShot(results)
+
+        return <GroupList groups={groups} onSelect={setSelected} />
+    }
+
+    return (
+        <>
+            <div className="result-toolbar">
+                <p>Số kết quả: {results.length}</p>
+
+                <div className="group-options">
+                    <span>Gom:</span>
+
+                    {GROUP_OPTIONS.map((option) => (
+                        <button
+                            key={option.value}
+                            type="button"
+                            className={
+                                option.value === groupMode ? 'group-button active' : 'group-button'
+                            }
+                            onClick={() => setGroupMode(option.value)}
+                        >
+                            {option.label}
+                        </button>
+                    ))}
+                </div>
+            </div>
+
+            {renderResults()}
 
             {selected && <ResultModal result={selected} onClose={() => setSelected(null)} />}
         </>
