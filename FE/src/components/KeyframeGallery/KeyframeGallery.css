@@ -1,0 +1,70 @@
+.gallery-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.gallery-toolbar h2 {
+    margin-right: auto;
+    font-size: 18px;
+}
+
+.gallery-filter {
+    padding: 8px 12px;
+    font: inherit;
+    color: var(--color-text);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+}
+
+.gallery-filter:focus {
+    outline: none;
+    border-color: var(--color-primary);
+}
+
+.gallery-play {
+    padding: 8px 14px;
+    color: var(--color-bg);
+    background: var(--color-primary);
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.keyframe-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 12px;
+}
+
+.keyframe-card {
+    overflow: hidden;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+}
+
+.keyframe-card:hover {
+    border-color: var(--color-primary);
+}
+
+.keyframe-card img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+}
+
+.keyframe-info {
+    display: flex;
+    justify-content: space-between;
+    padding: 6px 10px;
+    font-size: 12px;
+}

@@ -4,12 +4,12 @@ import { buildDresPayload } from '../../utils/buildDresPayload'
 import './SubmitPanel.css'
 
 type SubmitPanelProps = {
+    mode: SubmitMode
     candidate: SubmitCandidate
     onCancel: () => void
 }
 
-function SubmitPanel({ candidate, onCancel }: SubmitPanelProps) {
-    const [mode, setMode] = useState<SubmitMode>('kis')
+function SubmitPanel({ mode, candidate, onCancel }: SubmitPanelProps) {
     const [answer, setAnswer] = useState('')
     const [sentPayload, setSentPayload] = useState('')
 
@@ -30,16 +30,9 @@ function SubmitPanel({ candidate, onCancel }: SubmitPanelProps) {
     return (
         <div className="submit-panel">
             <h3>
-                Nộp {candidate.videoId} · frame {candidate.frameId} · {candidate.timeMs} ms
+                Nộp {mode === 'qa' ? 'Q&A' : 'KIS'}: {candidate.videoId} · frame{' '}
+                {candidate.frameId} · {candidate.timeMs} ms
             </h3>
-
-            <label>
-                Loại nhiệm vụ
-                <select value={mode} onChange={(event) => setMode(event.target.value as SubmitMode)}>
-                    <option value="kis">KIS</option>
-                    <option value="qa">Q&amp;A</option>
-                </select>
-            </label>
 
             {mode === 'qa' && (
                 <label>

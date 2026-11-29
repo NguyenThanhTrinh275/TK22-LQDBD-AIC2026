@@ -1,9 +1,12 @@
-export type SearchResult = {
+export type Keyframe = {
     video_id: string
     keyframe_index: number
-    score: number
     timeMs: number
     fps: number
+}
+
+export type SearchResult = Keyframe & {
+    score: number
 }
 
 export type VideoGroup = {

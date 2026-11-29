@@ -8,9 +8,11 @@ import { getKeyframeUrl } from '../../utils/getKeyframeUrl'
 import { getVideoUrl } from '../../utils/getVideoUrl'
 import SubmitPanel from '../SubmitPanel/SubmitPanel'
 import './ResultModal.css'
+import type { Keyframe } from '../../types/result'
+import { useTaskMode } from '../../context/taskModeContext'
 
 type ResultModalProps = {
-    result: SearchResult
+    result: Keyframe & { score?: number }
     onClose: () => void
 }
 
@@ -19,6 +21,7 @@ function ResultModal({ result, onClose }: ResultModalProps) {
     const [currentFrame, setCurrentFrame] = useState(result.keyframe_index)
     const [candidate, setCandidate] = useState<SubmitCandidate | null>(null)
     const { frames, addFrame } = useTrake()
+    const { mode } = useTaskMode()
 
     useVideoShortcuts(videoRef, result.fps, onClose)
 
@@ -86,25 +89,33 @@ function ResultModal({ result, onClose }: ResultModalProps) {
                 <p className="modal-frame">Frame hiện tại: {currentFrame}</p>
 
                 <div className="modal-actions">
-                    <button type="button" className="modal-submit" onClick={handlePickSubmit}>
-                        📤 Nộp frame này
-                    </button>
-                    <button
-                        type="button"
-                        className="modal-submit"
-                        disabled={isTrafficVideo || isOtherVideo || isAdded}
-                        onClick={handleAddTrake}
-                    >
-                        {getTrakeLabel()}
-                    </button>
+                    {mode === 'trake' ? (
+                        <button
+                            type="button"
+                            className="modal-submit"
+                            disabled={isTrafficVideo || isOtherVideo || isAdded}
+                            onClick={handleAddTrake}
+                        >
+                            {getTrakeLabel()}
+                        </button>
+                    ) : (
+                        <button type="button" className="modal-submit" onClick={handlePickSubmit}>
+                            📤 Nộp frame này
+                        </button>
+                    )}
                 </div>
 
-                {candidate && (
-                    <SubmitPanel candidate={candidate} onCancel={() => setCandidate(null)} />
+                {mode !== 'trake' && candidate && (
+                    <SubmitPanel
+                        mode={mode}
+                        candidate={candidate}
+                        onCancel={() => setCandidate(null)}
+                    />
                 )}
 
                 <p>
-                    Thời điểm: {formatTime(result.timeMs)} · Điểm: {result.score.toFixed(3)}
+                    Thời điểm: {formatTime(result.timeMs)}
+                    {result.score !== undefined && ` · Điểm: ${result.score.toFixed(3)}`}
                 </p>
 
                 <p className="modal-hint">

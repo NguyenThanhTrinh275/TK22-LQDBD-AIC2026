@@ -1,0 +1,17 @@
+.task-mode {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+    font-size: 14px;
+}
+
+.task-mode select {
+    padding: 6px 10px;
+    font: inherit;
+    color: var(--color-text);
+    background: var(--color-bg);
+    border: 1px solid var(--color-primary);
+    border-radius: 8px;
+    cursor: pointer;
+}

@@ -1,5 +1,5 @@
-import type { SearchResult } from '../types/result'
+import type { Keyframe } from '../types/result'
 
-export function getKeyframeUrl(result: SearchResult) {
+export function getKeyframeUrl(result: Keyframe) {
     return `/keyframes/${result.video_id}/keyframe_${result.keyframe_index}.webp`
 }

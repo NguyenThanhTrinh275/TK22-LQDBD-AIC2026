@@ -1,0 +1,41 @@
+.catalog-view {
+    display: flex;
+    height: 100%;
+}
+
+.catalog-sidebar {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    gap: 12px;
+    width: 22%;
+    padding: 16px;
+    overflow-y: auto;
+    background: var(--color-surface);
+    border-right: 1px solid var(--color-border);
+}
+
+.catalog-search {
+    width: 100%;
+    padding: 10px 12px;
+    font: inherit;
+    color: var(--color-text);
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+}
+
+.catalog-search:focus {
+    outline: none;
+    border-color: var(--color-primary);
+}
+
+.catalog-count {
+    font-size: 13px;
+}
+
+.catalog-content {
+    flex: 1;
+    padding: 16px;
+    overflow-y: auto;
+}

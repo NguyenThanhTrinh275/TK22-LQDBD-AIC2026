@@ -2,14 +2,16 @@ import { useState } from 'react'
 import { useTrake } from '../../context/trakeContext'
 import { formatTime } from '../../utils/formatTime'
 import './TrakePanel.css'
+import { useTaskMode } from '../../context/taskModeContext'
 
 function TrakePanel() {
+    const { mode } = useTaskMode()
     const { frames, removeFrame, clearFrames } = useTrake()
     const [isOpen, setIsOpen] = useState(true)
     const [confirmText, setConfirmText] = useState('')
     const [sentText, setSentText] = useState('')
 
-    if (frames.length === 0) return null
+    if (mode !== 'trake' || frames.length === 0) return null
 
     const videoId = frames[0].videoId
     const frameIds = frames.map((frame) => frame.frameId)

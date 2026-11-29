@@ -5,3 +5,5 @@ export type SubmitCandidate = {
     frameId: number
     timeMs: number
 }
+
+export type TaskMode = SubmitMode | 'trake'
