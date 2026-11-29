@@ -17,3 +17,14 @@ body {
   background: var(--color-bg);
   color: var(--color-text);
 }
+
+#root {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+main {
+  flex: 1;
+  min-height: 0;
+}

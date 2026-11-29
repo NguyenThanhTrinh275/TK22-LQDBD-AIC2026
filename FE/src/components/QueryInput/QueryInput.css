@@ -1,0 +1,16 @@
+.query-input {
+    width: 100%;
+    padding: 8px 10px;
+    font-family: inherit;
+    font-size: 16px;
+    color: var(--color-text);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    outline: none;
+    resize: vertical;
+}
+
+.query-input:focus {
+    border-color: var(--color-primary);
+}

@@ -1,0 +1,67 @@
+.object-filter {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.object-filter select,
+.object-filter input {
+    width: 100%;
+    padding: 6px 8px;
+    color: var(--color-text);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+}
+
+.object-numbers {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: end;
+    gap: 6px;
+    font-size: 12px;
+}
+
+.object-add {
+    padding: 8px;
+    color: var(--color-bg);
+    background: var(--color-primary);
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.object-add:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.object-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    list-style: none;
+}
+
+.object-list li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    font-size: 13px;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+}
+
+.object-list button {
+    color: #f87171;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+}
+
+.object-filter input:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}

@@ -1,0 +1,15 @@
+.sidebar-section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px;
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+}
+
+.sidebar-section-title {
+    font-size: 13px;
+    color: var(--color-primary);
+    text-transform: uppercase;
+}

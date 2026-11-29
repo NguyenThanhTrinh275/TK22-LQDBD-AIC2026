@@ -1,0 +1,26 @@
+.tab-bar {
+    display: flex;
+    gap: 8px;
+    padding: 8px 20px;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.tab-button {
+    padding: 8px 16px;
+    font-size: 14px;
+    color: var(--color-text);
+    background: transparent;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.tab-button:hover {
+    border-color: var(--color-primary);
+}
+
+.tab-button.active {
+    color: var(--color-bg);
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+}
