@@ -1,5 +1,10 @@
 # Hệ Thống Truy Vấn Video Đa Phương Thức — AIC 2026
 
+
+cd BE
+uv run fastapi dev app/main.py --port 8001
+
+
 Hệ thống truy vấn video tương tác đa phương thức (**Multimodal Video Retrieval System**) được nghiên cứu và phát triển bởi Team **TK22-LQDBD** phục vụ cuộc thi **AI Challenge TP. Hồ Chí Minh 2026**.
 
 Hệ thống được thiết kế để giải quyết các bài toán cốt lõi của cuộc thi với thời gian phản hồi nhanh:
