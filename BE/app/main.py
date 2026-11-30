@@ -5,6 +5,7 @@ from app.api.router import api_router
 from app.core.config import get_settings
 from app.services.video_metadata import load_video_metadata
 from app.services.shots import ShotIndex
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.clients.dres import DresApiError, DresClient
@@ -48,6 +49,13 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="AIC 2026 Video Retrieval API", lifespan=lifespan)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=get_settings().cors_origins,
+    allow_credentials=True, 
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 app.include_router(api_router)
 
 @app.exception_handler(DresApiError)

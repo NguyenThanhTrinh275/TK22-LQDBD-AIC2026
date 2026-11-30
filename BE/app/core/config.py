@@ -14,8 +14,9 @@ class Settings(BaseSettings):
     # Dữ liệu
     data_dir: Path = Path("data")
     extra_data_dirs: str = ""
-    # true -> tính timeMs theo file data/maps/*.csv; false -> frame / fps (giống BE cũ)
     use_pts_maps: bool = False
+
+    cors_origins: list[str] = ["*"]
 
     # Qdrant
     qdrant_host_url: str = "http://localhost:6333"
