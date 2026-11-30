@@ -1,13 +1,14 @@
 from typing import Annotated
 
-from fastapi import Cookie, Depends, Request
+from fastapi import Cookie, Depends, HTTPException, Request
 from app.core.config import Settings, get_settings
 from app.services.video_metadata import VideoMetadata
 from app.schemas.video import VideoSummary
 from app.services.shots import ShotIndex
 from app.clients.dres import DresClient
 from app.services.dres_auth import DRES_COOKIE_NAME
-from app.services.dres_session import DresSessionStore
+from app.services.dres_session import DresSession, DresSessionStore
+from app.services.timing import PTSMapper
 
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 
@@ -29,6 +30,13 @@ def get_shot_index(request: Request) -> ShotIndex:
 
 ShotIndexDep = Annotated[ShotIndex, Depends(get_shot_index)]
 
+
+def get_pts_mapper(request: Request) -> PTSMapper:
+    return request.app.state.pts_mapper
+
+
+PTSMapperDep = Annotated[PTSMapper, Depends(get_pts_mapper)]
+
 def get_dres_client(request: Request) -> DresClient:
     return request.app.state.dres_client
 
@@ -41,3 +49,16 @@ DresClientDep = Annotated[DresClient, Depends(get_dres_client)]
 DresSessionStoreDep = Annotated[DresSessionStore, Depends(get_dres_sessions)]
 # Đọc cookie "aic_dres_session" từ request (không có -> None)
 DresCookieDep = Annotated[str | None, Cookie(alias=DRES_COOKIE_NAME)]
+
+
+def get_current_dres_session(
+    store: DresSessionStoreDep, local_id: DresCookieDep = None
+) -> DresSession:
+    """Route nào cần đăng nhập DRES thì dùng dependency này: chưa đăng nhập -> 401."""
+    session = store.get(local_id)
+    if session is None:
+        raise HTTPException(401, "Phiên DRES không tồn tại hoặc đã hết hạn")
+    return session
+
+
+CurrentDresSessionDep = Annotated[DresSession, Depends(get_current_dres_session)]

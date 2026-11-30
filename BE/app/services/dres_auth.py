@@ -1,6 +1,8 @@
 """Đăng nhập DRES: gọi DresClient rồi lưu phiên vào DresSessionStore."""
 
 import logging
+from collections.abc import Generator
+from contextlib import contextmanager
 from typing import Any
 
 from app.clients.dres import DresApiError, DresClient
@@ -20,6 +22,27 @@ def public_user(user: dict[str, Any]) -> dict[str, Any]:
 
 def active_evaluations(evaluations: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return [ev for ev in evaluations if str(ev.get("status", "")).upper() == "ACTIVE"]
+
+
+def visible_evaluation_ids(session: DresSession) -> set[str]:
+    return {str(ev.get("id")) for ev in session.evaluations}
+
+
+def ensure_visible_evaluation(session: DresSession, evaluation_id: str) -> None:
+    """Chỉ cho dùng evaluation đang ACTIVE mà phiên này thấy được."""
+    if evaluation_id not in visible_evaluation_ids(session):
+        raise DresApiError(404, "Evaluation không tồn tại hoặc không ACTIVE")
+
+
+@contextmanager
+def forget_session_on_401(store: DresSessionStore, session: DresSession) -> Generator[None]:
+    """DRES báo 401 (phiên DRES hết hạn) -> xoá luôn phiên nội bộ rồi báo lỗi tiếp."""
+    try:
+        yield
+    except DresApiError as exc:
+        if exc.status_code == 401:
+            store.delete(session.local_id)
+        raise
 
 
 def session_response(session: DresSession, settings: Settings) -> dict[str, Any]:

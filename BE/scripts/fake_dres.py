@@ -4,6 +4,7 @@ Chạy: uv run fastapi dev scripts/fake_dres.py --port 8099
 """
 
 import secrets
+import time
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import JSONResponse
@@ -51,3 +52,26 @@ def current_task(evaluation_id: str, session: str):
 def logout(session: str):
     SESSIONS.discard(session)
     return {"status": True, "description": "Đã đăng xuất"}
+
+
+@app.post("/api/v2/submit/{evaluation_id}")
+def submit(evaluation_id: str, session: str, body: dict):
+    """Chấm giả: KIS/Q&A đúng nếu là video L21_V001, TRAKE trả 202 (chờ chấm). Chậm 1 giây."""
+    check_session(session)
+    time.sleep(1)  # giống DRES thật cần thời gian xử lý -> thử được bấm nộp 2 lần
+    answer = body["answerSets"][0]["answers"][0]
+    if answer.get("text", "").startswith("TR-"):
+        return JSONResponse(status_code=202, content={"status": True, "description": "Đã nhận, chờ chấm"})
+    is_correct = "L21_V001" in (answer.get("mediaItemName") or answer.get("text", ""))
+    return {
+        "status": True,
+        "submission": "CORRECT" if is_correct else "WRONG",
+        "description": "Submission received",
+    }
+
+
+@app.post("/test/expire-sessions")
+def expire_sessions():
+    """Chỉ để thử: làm mọi phiên DRES hết hạn -> BE sẽ nhận 401."""
+    SESSIONS.clear()
+    return {"status": True}

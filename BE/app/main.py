@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 
 from app.clients.dres import DresApiError, DresClient
 from app.services.dres_session import DresSessionStore
+from app.services.timing import PTSMapper
 
 
 @asynccontextmanager
@@ -26,6 +27,13 @@ async def lifespan(app: FastAPI):
     app.state.shot_index = ShotIndex.from_dir(settings.shot_dir)
     print(f"Đã nạp shot của {len(app.state.shot_index)} video")
 
+    if settings.use_pts_maps:
+        app.state.pts_mapper = PTSMapper.from_dirs(settings.map_dirs)
+        print(f"timeMs: dùng file map của {len(app.state.pts_mapper)} video")
+    else:
+        app.state.pts_mapper = PTSMapper()
+        print("timeMs: frame / fps (USE_PTS_MAPS=false)")
+
     app.state.dres_client = DresClient(
         settings.dres_base_url, settings.dres_request_timeout_seconds
     )
@@ -36,6 +44,7 @@ async def lifespan(app: FastAPI):
     app.state.video_metadata = {}
     app.state.video_catalog = []
     app.state.shot_index = ShotIndex({})
+    app.state.pts_mapper = PTSMapper()
 
 
 app = FastAPI(title="AIC 2026 Video Retrieval API", lifespan=lifespan)

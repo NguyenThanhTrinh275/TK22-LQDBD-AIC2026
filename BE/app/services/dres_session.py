@@ -17,6 +17,9 @@ class DresSession:
     evaluations: list[dict[str, Any]]
     selected_evaluation_id: str | None = None
     last_used: datetime = field(default_factory=_now)
+    # Chống nộp trùng: bài đang gửi dở + bài vừa gửi thành công (kèm thời điểm)
+    in_flight_fingerprints: set[str] = field(default_factory=set)
+    recent_fingerprints: dict[str, datetime] = field(default_factory=dict)
 
 
 class DresSessionStore:
@@ -74,6 +77,38 @@ class DresSessionStore:
         with self._lock:
             session.selected_evaluation_id = evaluation_id
         return session
+
+    def begin_submission(
+        self, local_id: str, fingerprint: str, duplicate_window_seconds: float = 3.0
+    ) -> bool:
+        """Đánh dấu bắt đầu nộp. False nếu bài giống hệt đang gửi hoặc vừa gửi trong 3 giây."""
+        session = self.get(local_id)
+        if session is None:
+            return False
+        cutoff = _now() - timedelta(seconds=duplicate_window_seconds)
+        with self._lock:
+            session.recent_fingerprints = {
+                key: submitted_at
+                for key, submitted_at in session.recent_fingerprints.items()
+                if submitted_at >= cutoff
+            }
+            if (
+                fingerprint in session.in_flight_fingerprints
+                or fingerprint in session.recent_fingerprints
+            ):
+                return False
+            session.in_flight_fingerprints.add(fingerprint)
+            return True
+
+    def finish_submission(self, local_id: str, fingerprint: str, accepted: bool) -> None:
+        """Gửi xong: bỏ khỏi 'đang gửi'; nếu DRES đã nhận thì nhớ lại để chặn bấm trùng."""
+        session = self.get(local_id)
+        if session is None:
+            return
+        with self._lock:
+            session.in_flight_fingerprints.discard(fingerprint)
+            if accepted:
+                session.recent_fingerprints[fingerprint] = _now()
 
 
 if __name__ == "__main__":

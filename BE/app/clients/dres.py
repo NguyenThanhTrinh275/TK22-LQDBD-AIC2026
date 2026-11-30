@@ -3,6 +3,9 @@ from urllib.parse import quote, urlparse
 
 import httpx
 
+# Các kết quả chấm mà DRES có thể trả về khi nộp bài
+DRES_VERDICTS = frozenset({"CORRECT", "WRONG", "INDETERMINATE", "UNDECIDABLE", "PARTIALLY_CORRECT"})
+
 
 class DresApiError(Exception):
     """Lỗi khi gọi DRES, kèm mã HTTP để route trả về cho FE."""
@@ -119,6 +122,62 @@ class DresClient:
 
     async def logout(self, session_id: str) -> None:
         await self._request("GET", "/api/v2/logout", params={"session": session_id})
+
+    async def submit(
+        self, session_id: str, evaluation_id: str, payload: dict[str, Any]
+    ) -> dict[str, Any]:
+        """Nộp bài. 200 = đã chấm (có verdict), 202 = DRES nhận rồi nhưng chưa chấm."""
+        response = await self._request(
+            "POST",
+            f"/api/v2/submit/{quote(evaluation_id, safe='')}",
+            params={"session": session_id},
+            json=payload,
+            expected_statuses={200, 202},
+        )
+        return normalize_submission_response(response.status_code, self._response_body(response))
+
+    def masked_submission_url(self, evaluation_id: str) -> str:
+        """Địa chỉ nộp bài để hiện cho FE, giấu sessionId thật."""
+        return (
+            f"{self.base_url}/api/v2/submit/{quote(evaluation_id, safe='')}"
+            "?session=<SESSION_ID_ẨN>"
+        )
+
+
+def normalize_submission_response(status_code: int, data: Any) -> dict[str, Any]:
+    """Kiểm tra phản hồi nộp bài của DRES và đổi về một dạng thống nhất cho FE."""
+    if not isinstance(data, dict):
+        raise DresApiError(502, "Phản hồi submit của DRES không phải JSON object", data)
+
+    description = data.get("description")
+    if not isinstance(description, str):
+        raise DresApiError(502, "Phản hồi submit của DRES thiếu description", data)
+
+    if data.get("status") is not True:
+        message = description.strip() or "DRES không xác nhận đã tiếp nhận submission"
+        raise DresApiError(502, message, data)
+
+    pending = status_code == 202
+    verdict: str | None = None
+    if not pending:
+        candidate = data.get("submission")
+        if candidate not in DRES_VERDICTS:
+            raise DresApiError(502, "Phản hồi submit của DRES có verdict không hợp lệ", data)
+        verdict = candidate
+
+    safe_raw_result = {"status": True, "description": description}
+    raw_submission = data.get("submission")
+    if raw_submission in DRES_VERDICTS:
+        safe_raw_result["submission"] = raw_submission
+
+    return {
+        "accepted": True,
+        "pending": pending,
+        "dresHttpStatus": status_code,
+        "verdict": verdict,
+        "description": description,
+        "rawResult": safe_raw_result,
+    }
 
 
 if __name__ == "__main__":

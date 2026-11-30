@@ -6,7 +6,7 @@ from pydantic import ValidationError
 
 from app.schemas.video import KeyframeItem, VideoSummary
 from app.services.media import find_keyframe_dir, list_keyframe_indices
-from app.services.timing import frame_to_ms
+from app.services.timing import PTSMapper
 from app.services.video_metadata import VideoMetadata, get_fps
 
 logger = logging.getLogger(__name__)
@@ -16,6 +16,7 @@ def list_video_keyframes(
     video_id: str,
     keyframe_dirs: list[Path],
     metadata: VideoMetadata,
+    pts_mapper: PTSMapper,
     start_frame: int = 0,
     end_frame: int | None = None,
 ) -> tuple[str, float, list[KeyframeItem]]:
@@ -34,7 +35,7 @@ def list_video_keyframes(
             video_id=real_id,
             keyframe_index=idx,
             fps=fps,
-            timeMs=frame_to_ms(idx, fps),
+            timeMs=pts_mapper.time_ms(real_id, idx, fps),
         )
         for idx in list_keyframe_indices(folder)
         if idx >= start_frame and (end_frame is None or idx <= end_frame)

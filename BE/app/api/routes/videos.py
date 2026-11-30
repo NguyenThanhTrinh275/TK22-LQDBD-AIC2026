@@ -2,7 +2,7 @@ from pathlib import Path
 
 from fastapi import APIRouter
 
-from app.api.deps import SettingsDep, VideoCatalogDep, VideoMetadataDep
+from app.api.deps import PTSMapperDep, SettingsDep, VideoCatalogDep, VideoMetadataDep
 from app.schemas.video import (
     ShotKeyframesResponse,
     VideoKeyframesResponse,
@@ -26,8 +26,15 @@ def get_video_info(video_id: str, settings: SettingsDep, metadata: VideoMetadata
 
 
 @router.get("/video_keyframes/{video_id}", response_model=VideoKeyframesResponse)
-def get_video_keyframes(video_id: str, settings: SettingsDep, metadata: VideoMetadataDep):
-    real_id, fps, keyframes = list_video_keyframes(video_id, settings.keyframe_dirs, metadata)
+def get_video_keyframes(
+    video_id: str,
+    settings: SettingsDep,
+    metadata: VideoMetadataDep,
+    pts_mapper: PTSMapperDep,
+):
+    real_id, fps, keyframes = list_video_keyframes(
+        video_id, settings.keyframe_dirs, metadata, pts_mapper
+    )
     return VideoKeyframesResponse(video_id=real_id, fps=fps, keyframes=keyframes)
 
 
@@ -36,11 +43,12 @@ def get_shot_keyframes(
     video_id: str,
     settings: SettingsDep,
     metadata: VideoMetadataDep,
+    pts_mapper: PTSMapperDep,
     start_frame: int = 0,
     end_frame: int = 999_999_999,
 ):
     real_id, fps, keyframes = list_video_keyframes(
-        video_id, settings.keyframe_dirs, metadata, start_frame, end_frame
+        video_id, settings.keyframe_dirs, metadata, pts_mapper, start_frame, end_frame
     )
     return ShotKeyframesResponse(
         video_id=real_id,
@@ -49,8 +57,8 @@ def get_shot_keyframes(
         start_frame=start_frame,
         end_frame=end_frame,
     )
-    
-    
+
+
 @router.get("/videos", response_model=VideoListResponse)
 def get_videos(catalog: VideoCatalogDep):
     return VideoListResponse(videos=catalog)
