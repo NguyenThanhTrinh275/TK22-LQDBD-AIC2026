@@ -1,10 +1,5 @@
 # Hệ Thống Truy Vấn Video Đa Phương Thức — AIC 2026
 
-
-cd BE
-uv run fastapi dev app/main.py --port 8001
-
-
 Hệ thống truy vấn video tương tác đa phương thức (**Multimodal Video Retrieval System**) được nghiên cứu và phát triển bởi Team **TK22-LQDBD** phục vụ cuộc thi **AI Challenge TP. Hồ Chí Minh 2026**.
 
 Hệ thống được thiết kế để giải quyết các bài toán cốt lõi của cuộc thi với thời gian phản hồi nhanh:
@@ -65,16 +60,19 @@ Các bộ lọc điều kiện được áp dụng đồng thời (AND logic) đ
 | :--- | :--- | :--- |
 | **Vector Database** | **Qdrant** | • Lưu vision embedding của keyframe (`SigLIP2`, `Qwen3_VL_Embedding`).<br>• Payload lưu nhãn và số lượng đối tượng từ Object Detection.<br>• Lưu shot caption embedding (có quantize int4 để giảm dung lượng bộ nhớ). |
 | **Text Search Engine** | **Elasticsearch 8.15** | • Lưu dữ liệu văn bản OCR và audio transcript.<br>• Tìm kiếm toàn văn bản (full-text search) bằng thuật toán BM25 và fuzzy match. |
-| **Backend API** | **FastAPI + Uvicorn** | • Xây dựng RESTful API cho ứng dụng web và điều phối các luồng truy vấn.<br>• Tích hợp DRES Client để đăng nhập và nộp bài trực tiếp lên hệ thống thi. |
-| **Containerization** | **Docker & Docker Compose** | • Đóng gói và chạy toàn bộ ứng dụng (`app`, `qdrant`, `elasticsearch`) bằng một lệnh.<br>• Hỗ trợ chạy linh hoạt trên cả CPU và GPU NVIDIA. |
+| **Backend API** (`BE/`) | **FastAPI + Uvicorn** | • Xây dựng RESTful API cho ứng dụng web và điều phối các luồng truy vấn.<br>• Tích hợp DRES Client để đăng nhập và nộp bài trực tiếp lên hệ thống thi.<br>• CLI ingest dữ liệu vào Qdrant / Elasticsearch. |
+| **Frontend** (`FE/`) | **React + TypeScript + Vite** | • Giao diện tìm kiếm, xem video, kho video, nộp bài KIS / Q&A / TRAKE. |
+| **Containerization** | **Docker & Docker Compose** | • Chạy `qdrant`, `elasticsearch` (và BE nếu muốn) bằng `BE/docker-compose.yml`. |
 
 ---
 
-## 🚀 Hướng Dẫn Chạy Ứng Dụng Bằng Docker
+## 🚀 Hướng Dẫn Chạy Ứng Dụng
+
+Chi tiết cấu hình, ingest và API: xem [BE/README.md](BE/README.md).
 
 ### 1. Chuẩn bị File Cấu Hình
 
-Tạo file cấu hình `.env` từ file mẫu:
+Tạo file cấu hình `.env` (ở thư mục gốc, BE đọc file này) từ file mẫu:
 ```bash
 cp .env.example .env
 ```
@@ -85,51 +83,47 @@ DRES_BASE_URL=https://eventretrieval.one
 DRES_DEFAULT_USERNAME=team_197
 DRES_DEFAULT_PASSWORD=mat_khau_cua_doi
 DRES_COOKIE_SECURE=false
+# Model text nạp khi khởi động (GPU 8GB không chứa nổi cả 3 model)
+TEXT_ENCODERS=SigLIP2,Qwen3_Embedding
 ```
 
-### 2. Khởi Chạy Ứng Dụng
-
-#### Chạy trên CPU (Mặc định)
+### 2. Khởi Chạy Qdrant & Elasticsearch
 ```bash
-docker compose up -d --build
-```
-
-#### Chạy với GPU NVIDIA (Tăng tốc mô hình)
-Yêu cầu máy chủ đã cài [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html):
-```bash
-docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --build
-```
-
-### 3. Kiểm Tra Trạng Thái & Truy Cập
-
-Kiểm tra trạng thái các container:
-```bash
+cd BE
+docker compose up -d qdrant elasticsearch      # máy ít RAM: ES_HEAP=1g docker compose up -d qdrant elasticsearch
 docker compose ps
 ```
 
-Xem log ứng dụng:
+### 3. Ingest Dữ Liệu
 ```bash
-docker compose logs -f app
+cd BE
+uv run python -m app.ingestion all --videos L21   # chỉ ingest họ video L21 để thử
+uv run python -m app.ingestion all                # ingest toàn bộ
 ```
 
-Mở trình duyệt truy cập giao diện tại:
-👉 **`http://localhost:8000`**
-
-### 4. Chạy Lệnh Tiện Ích Trong Docker (Nếu cần)
-
+### 4. Chạy Backend & Frontend
 ```bash
-# Trích xuất metadata FPS video (keyframe -> timestamp)
-docker compose run --rm app python utils/video_metadata.py
+# Backend: http://localhost:8001 (tài liệu API: http://localhost:8001/docs)
+cd BE
+uv run fastapi dev app/main.py --port 8001
 
-# Ingest dữ liệu vào Qdrant & Elasticsearch
-docker compose run --rm app python -c "from retrieval_system import RetrievalSystem; RetrievalSystem(re_ingest=True)"
-
-# Chạy truy vấn qua CLI
-docker compose run --rm app python skills/aic-video-retrieval/scripts/query_runner.py --query "người đi xe máy" --limit 10
+# Frontend (terminal khác): mở trình duyệt tại http://localhost:5173
+cd FE
+npm install
+npm run dev
 ```
 
-### 5. Dừng Ứng Dụng
+Kiểm tra trạng thái model, Qdrant, Elasticsearch: `curl http://localhost:8001/api/health`.
+
+### 5. Chạy Truy Vấn Qua CLI (BE phải đang chạy)
 ```bash
-# Dừng container
-docker compose down
+python3 skills/aic-video-retrieval/scripts/query_runner.py --type kis --query "người đi xe máy" --limit 10
+```
+
+### 6. Chạy Cả BE Trong Docker (Tuỳ chọn)
+```bash
+cd BE
+docker compose up -d --build     # BE ở http://localhost:8001
+docker compose logs -f be
+docker compose down              # dừng tất cả
 ```

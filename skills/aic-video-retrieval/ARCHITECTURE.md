@@ -53,20 +53,20 @@ sequenceDiagram
     autonumber
     actor User as Agent / User
     participant Runner as query_runner.py
-    participant Ret as RetrievalSystem
+    participant Ret as BE SearchEngine (POST /search)
     participant Qdrant as Qdrant Vector DB
     participant Cap as Multi-Aspect Captions
     participant Export as Submission CSV
 
     User->>Runner: Execute query (e.g. "người mặc áo đỏ phát biểu ngoài trời")
-    Runner->>Ret: semantic_search(query, models, limit=100)
+    Runner->>Ret: POST /search {text_queries: [query], models, limit: 100}
     Ret->>Qdrant: Query dense vectors (filtered prefix='L')
     Qdrant-->>Ret: Top candidate frames
     Ret-->>Runner: Ranked raw keyframes
     Runner->>Cap: Read data/caption/<video_id>.json for top candidates
     Note over Runner,Cap: Verify [CHỦ THỂ & HÀNH ĐỘNG] and [BỐI CẢNH]
     Runner->>Runner: Deduplicate / cluster nearby frames per video
-    Runner->>Export: Write <video_id>, <keyframe_idx> (Max 100 rows)
+    Runner->>Export: Write <video_id>, <keyframe_index> (Max 100 rows)
 ```
 
 ---
@@ -78,17 +78,17 @@ sequenceDiagram
     autonumber
     actor User as Agent / User
     participant Runner as query_runner.py
-    participant Ret as RetrievalSystem
+    participant Ret as BE SearchEngine (POST /search)
     participant Qdrant as Qdrant Vector DB
     participant Align as DP Temporal Alignment
     participant Export as Submission CSV
 
     User->>Runner: Execute sequence [E1, E2, ..., En]
     Note over Runner: Anchor-First: Pin rarest event / end-state shot
-    Runner->>Ret: temporal_search(queries=[E1..En], group_by_video=True)
+    Runner->>Ret: POST /search {text_queries: [E1..En], group_by_video: true}
     Ret->>Qdrant: Search each sub-event across keyframes
     Qdrant-->>Ret: Candidate event scores per frame
-    Ret->>Align: Dynamic Programming Path Search
+    Ret->>Align: DFS Path Search per video
     Note over Align: Enforce strictly increasing frame indices: F1 < F2 < ... < Fn
     Align-->>Ret: Optimal monotonic paths per video
     Ret-->>Runner: Ranked video sequences

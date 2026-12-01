@@ -31,7 +31,8 @@ ANSWERS_DIR = QUESTIONS_DIR / "answers"
 SUBMISSION_DIR = WORKSPACE / "submission"
 PREDICTIONS_DIR = SUBMISSION_DIR / "round_3_eval"
 TRACE_MD_FILE = SUBMISSION_DIR / "SEARCH_STRATEGY_TRACE.md"
-SEARCH_URL = "http://localhost:8000/search"
+# BE mới (thư mục BE/), đổi bằng biến AIC_BACKEND_URL
+SEARCH_URL = os.getenv("AIC_BACKEND_URL", "http://localhost:8001").rstrip("/") + "/search"
 
 PREDICTIONS_DIR.mkdir(parents=True, exist_ok=True)
 

@@ -57,8 +57,9 @@ Containing:
   ```bash
   uv run python <script_path>
   ```
-- Fast CLI search runner:
+- Fast CLI search runner (calls the new backend in `BE/`, which must be running at `http://localhost:8001`):
   ```bash
+  cd BE && uv run fastapi dev app/main.py --port 8001   # start backend first
   uv run python skills/aic-video-retrieval/scripts/query_runner.py --help
   ```
 - Submission validator:

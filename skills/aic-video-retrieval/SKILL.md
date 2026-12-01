@@ -1,6 +1,6 @@
 ---
 name: aic-video-retrieval
-description: Comprehensive operational playbook and runbook for Coding Agents (Gemini 3.8 Flash) to execute, inspect, and rank video retrieval queries for the AI Challenge HCMUS 2026 (Preliminary Round). Covers Textual KIS, Visual Q&A, and TRAKE temporal alignment, multimodal query decomposition, RetrievalSystem API usage, and mandatory search trace logging.
+description: Comprehensive operational playbook and runbook for Coding Agents (Gemini 3.8 Flash) to execute, inspect, and rank video retrieval queries for the AI Challenge HCMUS 2026 (Preliminary Round). Covers Textual KIS, Visual Q&A, and TRAKE temporal alignment, multimodal query decomposition, search API usage (new FastAPI backend in BE/), and mandatory search trace logging.
 ---
 
 # AIC 2026 Video Retrieval Skill for Coding Agent
@@ -52,7 +52,7 @@ They **rarely or never contain explicit on-screen text or spoken dialogues**.
 
 | Component | Handling Strategy | Target System |
 | :--- | :--- | :--- |
-| **Primary Visual Event (Backbone)** | Extract core visual triplets: **[Subject + Action + Scene + Visual attributes]** (e.g., *"diễn giả mặc áo đỏ phát biểu ngoài trời nhiều cây xanh"*).<br>• Use Vietnamese directly for **SigLIP / SigLIP2**.<br>• Formulate a concise English translation for **CLIP_H14** visual alignment. | `system.semantic_search()` (Qdrant) |
+| **Primary Visual Event (Backbone)** | Extract core visual triplets: **[Subject + Action + Scene + Visual attributes]** (e.g., *"diễn giả mặc áo đỏ phát biểu ngoài trời nhiều cây xanh"*).<br>• Use Vietnamese directly for **SigLIP / SigLIP2**.<br>• Formulate a concise English translation for **CLIP_H14** visual alignment. | `POST /search` (BE → Qdrant) |
 | **Multi-Aspect Shot Captions** | Verify retrieved candidates against the 7 visual aspects in `data/caption/<video_id>.json` (`[CHỦ THỂ & HÀNH ĐỘNG]`, `[BỐI CẢNH & KHÔNG GIAN]`, `[VẬT THỂ]`). | Local File System (JSON) |
 | **On-screen Text (OCR)** | **Leave `None` by default.** Only populate if query explicitly mentions literal text/logo on screen. | `ocr_query` (Elasticsearch) |
 | **Audio Speech Transcript** | **Leave `None` by default.** Only populate if query explicitly mentions literal spoken quotes. | `audio_query` (Elasticsearch) |
@@ -118,66 +118,65 @@ Before finalizing a submission row or answer:
 
 ---
 
-## 4. `RetrievalSystem` API Cheatsheet
+## 4. Search API Cheatsheet (BE mới trong `BE/`)
 
-Always execute Python code in the project virtual environment via `uv run python`.
-
-### Quick Import & Initialization
-```python
-from retrieval_system import RetrievalSystem
-
-# Initialize system (re_ingest=False for fast startup)
-system = RetrievalSystem(re_ingest=False)
+Searches go through the new FastAPI backend. Start it first (Qdrant + Elasticsearch must be running and ingested):
+```bash
+cd BE && docker compose up -d qdrant elasticsearch
+cd BE && uv run fastapi dev app/main.py --port 8001     # http://localhost:8001/docs
 ```
+Prefer `query_runner.py` (Section 6). For custom calls, POST JSON to `http://localhost:8001/search`
+(schema: `BE/app/schemas/search.py`). Check loaded models with `GET /api/models` and status with `GET /api/health`.
 
-### 1. Semantic Search (Textual Visual + OCR + Audio Filters)
+### 1. Semantic Search (Textual Visual + optional OCR / Audio / Object Filters)
 ```python
-results = system.semantic_search(
-    query="người phụ nữ mặc áo đỏ phát biểu",   # Visual description
-    models=["score"],                          # Or specific: ["SigLIP", "SigLIP2"]
-    limit=100,                                 # Number of candidates
-    ocr_query="HỘI NGHỊ",                      # Optional: on-screen text
-    audio_query="xin kính chào",               # Optional: spoken words
-    score_threshold=0.0
-)
-# Each item in results:
-# {
-#     "video_id": "L21_V001",
-#     "keyframe_idx": 45,
-#     "pts_time": 12.5,
-#     "score": 0.8234,
-#     "model_scores": {...}
-# }
+import json, urllib.request
+
+def search(payload):
+    req = urllib.request.Request("http://localhost:8001/search", data=json.dumps(payload).encode(),
+                                 headers={"Content-Type": "application/json"})
+    return json.load(urllib.request.urlopen(req, timeout=300))
+
+results = search({
+    "text_queries": [{
+        "text": "người phụ nữ mặc áo đỏ phát biểu",   # Visual description
+        "ocr": None,                                 # Optional: on-screen text, e.g. "HỘI NGHỊ"
+        "audio": None,                               # Optional: spoken words, e.g. "xin kính chào"
+        "objects": None,                             # Optional: [{"label": "person", "min_instances": 2}]
+    }],
+    "models": ["SigLIP2"],          # None = default (SigLIP2); ["all"] = every loaded model
+    "search_mode": "keyframe",      # "keyframe" | "caption" | "both" (fused, see caption_weight)
+    "limit": 100,
+    "score_threshold": 0.0,
+})
+# Each item:
+# {"video_id": "L21_V001", "keyframe_index": 45, "timeMs": 1500, "fps": 30.0, "score": 0.8234,
+#  "shot_start_frame": 0, "shot_end_frame": 62, "ocr_text": "", "audio_text": ""}
 ```
 
 ### 2. Temporal Search (For TRAKE - Multi-event Sequences)
 ```python
-# Event sequence queries in chronological order
-queries = [
-    {"text": "vận động viên chạy đà"},
-    {"text": "vận động viên giậm nhảy rời khỏi mặt đất"},
-    {"text": "vận động viên bay qua xà ngang"},
-    {"text": "vận động viên rơi xuống đệm"}
-]
-
-results = system.temporal_search(
-    queries=queries,
-    group_by_video=True,    # Must be True for TRAKE to group by video
-    limit=100
-)
-# Each item in results:
-# {
-#     "video_id": "L10_V010",
-#     "path": [frame_idx_1, frame_idx_2, frame_idx_3, frame_idx_4],
-#     "scores": [s1, s2, s3, s4],
-#     "total_score": 3.42
-# }
+# 2+ items in text_queries = ordered event sequence (each event may have its own ocr/audio/objects)
+results = search({
+    "text_queries": [
+        {"text": "vận động viên chạy đà"},
+        {"text": "vận động viên giậm nhảy rời khỏi mặt đất"},
+        {"text": "vận động viên bay qua xà ngang"},
+        {"text": "vận động viên rơi xuống đệm"},
+    ],
+    "group_by_video": True,    # True = best sequence per video (recommended for TRAKE)
+    "limit": 100,
+})
+# Each item:
+# {"video_id": "L10_V010", "score": 0.71, "sequence_score": 0.71, "all_sequences_count": 12,
+#  "frames": [{"keyframe_index": 120, "timeMs": 4800, "score": 0.8, ...}, ...]}   # strictly increasing
 ```
 
-### 3. OCR Search
+### 3. Filter-only & OCR Search
 ```python
-ocr_results = system.ocr_search(query="BẾN THÀNH", fuzziness="AUTO", size=50)
-# Returns list of matched keyframe records with video_id and frame_idx
+# No description: filter by OCR / audio / objects / visual text filters only
+results = search({"text_queries": [], "ocr_query": "BẾN THÀNH", "limit": 50})
+# Raw OCR search: POST http://localhost:8001/ocr-search {"query": "BẾN THÀNH", "limit": 50}
 ```
 
 ---
@@ -190,11 +189,11 @@ ocr_results = system.ocr_search(query="BẾN THÀNH", fuzziness="AUTO", size=50)
 
 1. **Deconstruct:** Identify the visual scene, subject actions, background scenery, and any potential on-screen text or audio keywords.
 2. **Execute Retrieval:**
-   - Run `system.semantic_search(query=visual_desc, ocr_query=ocr_kw, audio_query=audio_kw, limit=100)`.
+   - Run `query_runner.py --type kis --query "<visual_desc>" [--ocr ...] [--audio ...] --limit 100` (or POST `/search`).
 3. **Verify Context:**
-   - For top 5 candidate videos, read the multi-aspect caption from `data/caption/<video_id>.json` around `keyframe_idx` to confirm visual alignment (`[CHỦ THỂ & HÀNH ĐỘNG]`, `[BỐI CẢNH]`).
+   - For top 5 candidate videos, read the multi-aspect caption from `data/caption/<video_id>.json` around `keyframe_index` to confirm visual alignment (`[CHỦ THỂ & HÀNH ĐỘNG]`, `[BỐI CẢNH]`).
 4. **Format & Export:**
-   - Save candidate pairs `video_id, keyframe_idx` in descending order of `score`.
+   - Save candidate pairs `video_id, keyframe_index` in descending order of `score`.
 
 ---
 
@@ -206,7 +205,7 @@ ocr_results = system.ocr_search(query="BẾN THÀNH", fuzziness="AUTO", size=50)
    - Description part $\rightarrow$ used to retrieve the relevant scene.
    - Question part $\rightarrow$ target information to extract (e.g., color, quantity, text, location).
 2. **Retrieve Candidate Keyframes:**
-   - Run `system.semantic_search(query=event_description, limit=20)`.
+   - Run `query_runner.py --type qa --query "<event_description>" --limit 20`.
 3. **Multimodal Vision Inspection (Agent Core Superpower):**
    - Take the top keyframe candidate paths: `data/keyframe/<video_id>/keyframe_<idx>.webp`.
    - Directly view the image using your multimodal capability (`view_file` or image inspection).
@@ -214,7 +213,7 @@ ocr_results = system.ocr_search(query="BẾN THÀNH", fuzziness="AUTO", size=50)
 4. **Format Answer:**
    - Keep answers clean and concise in Vietnamese (e.g. `"màu đỏ"`, `"5"`, `"bên trái"`).
 5. **Format & Export:**
-   - Save `video_id, keyframe_idx, answer` in descending order of confidence.
+   - Save `video_id, keyframe_index, answer` in descending order of confidence.
 
 ---
 
@@ -226,7 +225,7 @@ ocr_results = system.ocr_search(query="BẾN THÀNH", fuzziness="AUTO", size=50)
 1. **Deconstruct Sequence:**
    - Break query into ordered events: $E_1, E_2, \dots, E_N$.
 2. **Execute Temporal Search:**
-   - Run `system.temporal_search(queries=[{"text": e} for e in events], group_by_video=True, limit=100)`.
+   - Run `query_runner.py --type trake --events "<E1>" "<E2>" ... --limit 100` (POST `/search` with 2+ `text_queries`, `group_by_video: true`).
 3. **Keyframe Alignment & Fine-tuning:**
    - For the highest scoring candidate video, verify the frame timestamps using `data/video_metadata.json` or inspect nearby keyframe images to ensure the exact semantic moment is captured (e.g. take-off instant).
    - Verify that $frame_1 < frame_2 < \dots < frame_n$.
@@ -240,7 +239,7 @@ ocr_results = system.ocr_search(query="BẾN THÀNH", fuzziness="AUTO", size=50)
 Two ready-to-use scripts are provided in `skills/aic-video-retrieval/scripts/`:
 
 ### 1. `query_runner.py`
-Run quick searches directly from the terminal:
+Run quick searches directly from the terminal (calls the BE at `http://localhost:8001`; override with `--backend` or `AIC_BACKEND_URL`):
 ```bash
 # Textual KIS
 uv run python skills/aic-video-retrieval/scripts/query_runner.py --type kis --query "diễn giả mặc áo đỏ phát biểu ngoài trời" --limit 100 --output submission_kis.csv

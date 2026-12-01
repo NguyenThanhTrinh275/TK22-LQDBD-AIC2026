@@ -9,6 +9,8 @@ import sys
 import os
 import csv
 import json
+import urllib.error
+import urllib.request
 from pathlib import Path
 
 # Ensure UTF-8 output on Windows
@@ -19,9 +21,56 @@ if sys.platform == "win32":
     except Exception:
         pass
 
-# Add project root to sys.path so retrieval_system can be imported cleanly
-project_root = Path(__file__).resolve().parent.parent.parent.parent
-sys.path.insert(0, str(project_root))
+# BE mới (thư mục BE/) phải đang chạy: cd BE && uv run fastapi dev app/main.py --port 8001
+DEFAULT_BACKEND_URL = os.getenv("AIC_BACKEND_URL", "http://localhost:8001")
+
+
+class SearchClient:
+    """Gọi POST /search của BE mới (body giống SearchQuery trong BE/app/schemas/search.py)."""
+
+    def __init__(self, base_url: str):
+        self.base_url = base_url.rstrip("/")
+
+    def search(self, text_queries, models=None, limit=100, mode="keyframe", ocr=None, audio=None,
+               group_by_video=False):
+        payload = {
+            "text_queries": text_queries,
+            "models": models,
+            "limit": limit,
+            "search_mode": mode,
+            "ocr_query": ocr,
+            "audio": audio,
+            "group_by_video": group_by_video,
+        }
+        req = urllib.request.Request(
+            f"{self.base_url}/search",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=300) as resp:
+                return json.loads(resp.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            detail = exc.read().decode("utf-8", errors="replace")
+            print(f"[ERROR] BE trả về HTTP {exc.code}: {detail}", file=sys.stderr)
+            sys.exit(1)
+        except urllib.error.URLError as exc:
+            print(f"[ERROR] Không kết nối được BE tại {self.base_url} ({exc.reason}). "
+                  "Hãy chạy: cd BE && uv run fastapi dev app/main.py --port 8001", file=sys.stderr)
+            sys.exit(1)
+
+    def semantic_search(self, query, model_names=None, limit=100, ocr_query=None, audio_query=None):
+        return self.search([{"text": query}], models=model_names, limit=limit, ocr=ocr_query, audio=audio_query)
+
+    def caption_search(self, query, limit=100, ocr_query=None, audio_query=None):
+        return self.search([{"text": query}], limit=limit, mode="caption", ocr=ocr_query, audio=audio_query)
+
+    def fused_search(self, query, model_names=None, limit=100, ocr_query=None, audio_query=None):
+        return self.search([{"text": query}], models=model_names, limit=limit, mode="both",
+                           ocr=ocr_query, audio=audio_query)
+
+    def temporal_search(self, queries, model_names=None, group_by_video=True, limit=100):
+        return self.search(queries, models=model_names, limit=limit, group_by_video=group_by_video)
 
 def parse_args():
     parser = argparse.ArgumentParser(description="AIC 2026 Video Retrieval Query Runner")
@@ -36,7 +85,7 @@ def parse_args():
     parser.add_argument("--audio", type=str, default=None,
                         help="Optional spoken words for audio transcript matching in Vietnamese")
     parser.add_argument("--models", nargs="+", default=None,
-                        help="Embedding models to query (default: all initialized, e.g. SigLIP SigLIP2 CLIP_H14)")
+                        help="Embedding models to query (default: SigLIP2; 'all' = every loaded model, e.g. SigLIP2 Qwen3_VL_Embedding)")
     parser.add_argument("--limit", type=int, default=100,
                         help="Maximum number of candidates to return (default: 100)")
     parser.add_argument("--output", type=str, default=None,
@@ -51,6 +100,8 @@ def parse_args():
                         help="Temporal frame window within same video to cluster near-duplicate frames into one candidate (default: 15, 0 to disable)")
     parser.add_argument("--mode", choices=["keyframe", "caption", "both"], default="keyframe",
                         help="Search target mode: 'keyframe' (visual embeddings), 'caption' (hybrid caption), or 'both' (fused)")
+    parser.add_argument("--backend", type=str, default=DEFAULT_BACKEND_URL,
+                        help=f"URL của BE mới (default: {DEFAULT_BACKEND_URL}, hoặc biến AIC_BACKEND_URL)")
     parser.add_argument("--log-trace", action="store_true", default=True,
                         help="Print structured execution and reasoning trace")
     return parser.parse_args()
@@ -102,11 +153,8 @@ def decompose_into_visual_clauses(text):
 def main():
     args = parse_args()
 
-    # Dynamic import after setting sys.path
-    from retrieval_system import RetrievalSystem
-
-    print(f"[INFO] Initializing RetrievalSystem...")
-    system = RetrievalSystem(re_ingest=False)
+    print(f"[INFO] Using backend {args.backend}")
+    system = SearchClient(args.backend)
 
     results = []
 
@@ -143,9 +191,9 @@ def main():
             for c_idx, res in enumerate(clause_results):
                 for r in res:
                     vid = r.get("video_id")
-                    fid = r.get("keyframe_idx")
+                    fid = r.get("keyframe_index")
                     score = r.get("score", 0.0)
-                    pts = r.get("pts_time")
+                    pts = r.get("timeMs", 0) / 1000 if r.get("timeMs") is not None else None
                     if vid and fid is not None:
                         if vid not in video_frames:
                             video_frames[vid] = [[] for _ in range(len(clauses))]
@@ -215,7 +263,7 @@ def main():
             selected_by_video = {}
             for r in raw_results:
                 vid = r.get("video_id")
-                fid = r.get("keyframe_index") if r.get("keyframe_index") is not None else r.get("keyframe_idx")
+                fid = r.get("keyframe_index")
                 if vid is None or fid is None:
                     continue
 
@@ -228,7 +276,7 @@ def main():
                 results.append({
                     "video_id": vid,
                     "frame_id": fid,
-                    "pts_time": r.get("pts_time"),
+                    "pts_time": r.get("timeMs", 0) / 1000 if r.get("timeMs") is not None else None,
                     "score": r.get("score", 0.0),
                 })
                 if len(results) >= args.limit:
@@ -249,11 +297,12 @@ def main():
         )
 
         for r in raw_results:
+            frames = r.get("frames", [])
             results.append({
                 "video_id": r.get("video_id"),
-                "frames": r.get("path", []),
-                "scores": r.get("scores", []),
-                "total_score": r.get("total_score", 0.0),
+                "frames": [f.get("keyframe_index") for f in frames],
+                "scores": [f.get("score", 0.0) for f in frames],
+                "total_score": r.get("score", 0.0),
             })
 
     if args.log_trace:
