@@ -1,5 +1,6 @@
-import { useState } from 'react'
-import { MOCK_KEYFRAMES } from '../../mocks/keyframes'
+import { useEffect, useState } from 'react'
+import { getVideoKeyframesApi } from '../../api/catalog'
+import { errorText } from '../../api/client'
 import type { CatalogVideo } from '../../types/catalog'
 import type { Keyframe } from '../../types/result'
 import { formatTime } from '../../utils/formatTime'
@@ -12,10 +13,19 @@ type KeyframeGalleryProps = {
 }
 
 function KeyframeGallery({ video }: KeyframeGalleryProps) {
+    const [keyframes, setKeyframes] = useState<Keyframe[]>([])
+    const [isLoading, setIsLoading] = useState(true)
+    const [error, setError] = useState('')
     const [frameFilter, setFrameFilter] = useState('')
     const [openedFrame, setOpenedFrame] = useState<Keyframe | null>(null)
 
-    const keyframes = MOCK_KEYFRAMES.filter((frame) => frame.video_id === video.video_id)
+    useEffect(() => {
+        getVideoKeyframesApi(video.video_id)
+            .then(setKeyframes)
+            .catch((reason) => setError(errorText(reason)))
+            .finally(() => setIsLoading(false))
+    }, [video.video_id])
+
     const visibleKeyframes = keyframes.filter((frame) =>
         String(frame.keyframe_index).includes(frameFilter.trim()),
     )
@@ -24,10 +34,38 @@ function KeyframeGallery({ video }: KeyframeGalleryProps) {
         setOpenedFrame({ video_id: video.video_id, keyframe_index: 0, timeMs: 0, fps: video.fps })
     }
 
+    function renderBody() {
+        if (isLoading) return <p>Đang tải keyframe...</p>
+        if (error) return <p className="search-error">{error}</p>
+        if (visibleKeyframes.length === 0) return <p>Không có keyframe nào phù hợp.</p>
+
+        return (
+            <div className="keyframe-grid">
+                {visibleKeyframes.map((frame) => (
+                    <button
+                        key={frame.keyframe_index}
+                        type="button"
+                        className="keyframe-card"
+                        onClick={() => setOpenedFrame(frame)}
+                    >
+                        <img src={getKeyframeUrl(frame)} alt={`Frame ${frame.keyframe_index}`} loading="lazy" />
+
+                        <span className="keyframe-info">
+                            <strong>#{frame.keyframe_index}</strong>
+                            <span>{formatTime(frame.timeMs)}</span>
+                        </span>
+                    </button>
+                ))}
+            </div>
+        )
+    }
+
     return (
         <>
             <div className="gallery-toolbar">
-                <h2>Video: {video.video_id}</h2>
+                <h2>
+                    Video: {video.video_id} · {keyframes.length} keyframe
+                </h2>
 
                 <input
                     type="search"
@@ -42,35 +80,9 @@ function KeyframeGallery({ video }: KeyframeGalleryProps) {
                 </button>
             </div>
 
-            {visibleKeyframes.length === 0 ? (
-                <p>Không có keyframe nào phù hợp.</p>
-            ) : (
-                <div className="keyframe-grid">
-                    {visibleKeyframes.map((frame) => (
-                        <button
-                            key={frame.keyframe_index}
-                            type="button"
-                            className="keyframe-card"
-                            onClick={() => setOpenedFrame(frame)}
-                        >
-                            <img
-                                src={getKeyframeUrl(frame)}
-                                alt={`Frame ${frame.keyframe_index}`}
-                                loading="lazy"
-                            />
+            {renderBody()}
 
-                            <span className="keyframe-info">
-                                <strong>#{frame.keyframe_index}</strong>
-                                <span>{formatTime(frame.timeMs)}</span>
-                            </span>
-                        </button>
-                    ))}
-                </div>
-            )}
-
-            {openedFrame && (
-                <ResultModal result={openedFrame} onClose={() => setOpenedFrame(null)} />
-            )}
+            {openedFrame && <ResultModal result={openedFrame} onClose={() => setOpenedFrame(null)} />}
         </>
     )
 }

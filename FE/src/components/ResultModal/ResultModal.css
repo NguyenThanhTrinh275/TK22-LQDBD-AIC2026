@@ -90,3 +90,37 @@
     opacity: 0.5;
     cursor: not-allowed;
 }
+.shot-strip {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+}
+
+.shot-thumb {
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    width: 120px;
+    padding: 2px;
+    font-size: 11px;
+    color: var(--color-text);
+    background: transparent;
+    border: 2px solid transparent;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.shot-thumb img {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: 4px;
+}
+
+.shot-thumb.active,
+.shot-thumb:hover {
+    border-color: var(--color-primary);
+}

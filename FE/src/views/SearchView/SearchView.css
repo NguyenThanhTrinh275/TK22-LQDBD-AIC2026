@@ -45,3 +45,13 @@
     color: #f87171;
     margin-bottom: 8px;
 }
+.search-button:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.search-meta {
+    margin-bottom: 8px;
+    font-size: 13px;
+    opacity: 0.7;
+}

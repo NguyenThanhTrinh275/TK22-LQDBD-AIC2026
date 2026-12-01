@@ -66,3 +66,18 @@
     opacity: 0.5;
     cursor: not-allowed;
 }
+.submit-result {
+    padding: 8px 10px;
+    font-size: 13px;
+    border-radius: 8px;
+}
+
+.submit-result.ok {
+    color: #4ade80;
+    border: 1px solid #4ade80;
+}
+
+.submit-result.error {
+    color: #f87171;
+    border: 1px solid #f87171;
+}

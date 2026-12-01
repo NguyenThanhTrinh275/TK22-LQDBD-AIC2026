@@ -3,8 +3,18 @@ name = "be"
 version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
+    "deep-translator>=1.11.4",
+    "elasticsearch>=8,<9",
     "fastapi[standard]>=0.138.1",
+    "google-genai>=2.24.0",
     "httpx>=0.29.0",
+    "numpy>=2.5.0",
+    "open-clip-torch==3.3.0",
     "opencv-python-headless>=5.1.0.95",
     "pydantic-settings>=2.14.2",
+    "qdrant-client>=1.20.0",
+    "sentencepiece>=0.2.1",
+    "torch==2.12.1",
+    "tqdm>=4.68.3",
+    "transformers==5.12.1",
 ]

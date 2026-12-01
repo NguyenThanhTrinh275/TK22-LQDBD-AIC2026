@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import type { SubmitEvent } from 'react'
+import { errorText } from '../../api/client'
+import { loginApi, loginDefaultApi } from '../../api/dres'
 import { useDres } from '../../context/dresContext'
-import { mockDefaultLogin, mockDresLogin } from '../../utils/mockDresLogin'
+import type { DresSessionInfo } from '../../types/dres'
 import EvaluationList from './EvaluationList'
 import './DresLogin.css'
 
@@ -10,21 +12,20 @@ type DresLoginModalProps = {
 }
 
 function DresLoginModal({ onClose }: DresLoginModalProps) {
-    const { username, login, logout } = useDres()
+    const { username, defaultUsername, currentTask, applySession, logout } = useDres()
     const [inputName, setInputName] = useState('')
     const [password, setPassword] = useState('')
     const [isLoading, setIsLoading] = useState(false)
     const [error, setError] = useState('')
 
-    async function runLogin(action: () => Promise<string>) {
+    async function runLogin(action: () => Promise<DresSessionInfo>) {
         setIsLoading(true)
         setError('')
 
         try {
-            const name = await action()
-            login(name)
+            applySession(await action())
         } catch (reason) {
-            setError(reason instanceof Error ? reason.message : 'Đăng nhập thất bại.')
+            setError(errorText(reason))
         } finally {
             setPassword('')
             setIsLoading(false)
@@ -33,7 +34,7 @@ function DresLoginModal({ onClose }: DresLoginModalProps) {
 
     function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault()
-        runLogin(() => mockDresLogin(inputName, password))
+        runLogin(() => loginApi(inputName, password))
     }
 
     return (
@@ -51,6 +52,11 @@ function DresLoginModal({ onClose }: DresLoginModalProps) {
                         <p>
                             Đã đăng nhập: <strong>{username}</strong>
                         </p>
+                        {currentTask?.name && (
+                            <p className="dres-task">
+                                Task đang chạy: <strong>{currentTask.name}</strong>
+                            </p>
+                        )}
                         <EvaluationList onSelected={onClose} />
                         <button type="button" onClick={logout}>
                             Đăng xuất
@@ -62,9 +68,9 @@ function DresLoginModal({ onClose }: DresLoginModalProps) {
                             type="button"
                             className="dres-primary"
                             disabled={isLoading}
-                            onClick={() => runLogin(mockDefaultLogin)}
+                            onClick={() => runLogin(loginDefaultApi)}
                         >
-                            Đăng nhập mặc định (team_197)
+                            Đăng nhập mặc định ({defaultUsername})
                         </button>
 
                         <p className="dres-divider">hoặc dùng tài khoản khác</p>

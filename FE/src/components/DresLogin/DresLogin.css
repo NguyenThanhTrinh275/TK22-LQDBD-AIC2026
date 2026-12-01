@@ -104,3 +104,8 @@ button.dres-gate:enabled {
     border-radius: 8px;
     cursor: pointer;
 }
+
+.dres-task {
+    font-size: 13px;
+    color: #4ade80;
+}

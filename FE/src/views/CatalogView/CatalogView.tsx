@@ -1,23 +1,35 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { SubmitEvent } from 'react'
-import VideoList from '../../components/VideoList/VideoList'
-import { MOCK_VIDEOS } from '../../mocks/videos'
-import './CatalogView.css'
+import { getVideosApi } from '../../api/catalog'
+import { errorText } from '../../api/client'
 import KeyframeGallery from '../../components/KeyframeGallery/KeyframeGallery'
+import VideoList from '../../components/VideoList/VideoList'
+import type { CatalogVideo } from '../../types/catalog'
+import './CatalogView.css'
 
 function CatalogView() {
+    const [videos, setVideos] = useState<CatalogVideo[]>([])
+    const [isLoading, setIsLoading] = useState(true)
+    const [error, setError] = useState('')
     const [keyword, setKeyword] = useState('')
     const [selectedId, setSelectedId] = useState('')
 
+    useEffect(() => {
+        getVideosApi()
+            .then(setVideos)
+            .catch((reason) => setError(errorText(reason)))
+            .finally(() => setIsLoading(false))
+    }, [])
+
     const search = keyword.trim().toUpperCase()
-    const filteredVideos = MOCK_VIDEOS.filter((video) => video.video_id.includes(search))
-    const selectedVideo = MOCK_VIDEOS.find((video) => video.video_id === selectedId)
+    const filteredVideos = videos.filter((video) => video.video_id.toUpperCase().includes(search))
+    const selectedVideo = videos.find((video) => video.video_id === selectedId)
 
     function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault()
         if (search === '') return
 
-        const exactMatch = filteredVideos.find((video) => video.video_id === search)
+        const exactMatch = filteredVideos.find((video) => video.video_id.toUpperCase() === search)
         const match = exactMatch ?? filteredVideos[0]
         if (match) setSelectedId(match.video_id)
     }
@@ -35,15 +47,15 @@ function CatalogView() {
                     />
                 </form>
 
+                {error && <p className="search-error">{error}</p>}
+
                 <p className="catalog-count">
-                    Hiển thị {filteredVideos.length} / {MOCK_VIDEOS.length} video
+                    {isLoading
+                        ? 'Đang tải danh sách video...'
+                        : `Hiển thị ${filteredVideos.length} / ${videos.length} video`}
                 </p>
 
-                <VideoList
-                    videos={filteredVideos}
-                    selectedId={selectedId}
-                    onSelect={setSelectedId}
-                />
+                <VideoList videos={filteredVideos} selectedId={selectedId} onSelect={setSelectedId} />
             </aside>
 
             <section className="catalog-content">

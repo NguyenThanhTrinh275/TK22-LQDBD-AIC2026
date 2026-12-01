@@ -1,18 +1,23 @@
 import { useState } from 'react'
+import { ApiError, errorText } from '../../api/client'
+import { describeReceipt, submitApi } from '../../api/dres'
 import { useDres } from '../../context/dresContext'
+import { useTaskMode } from '../../context/taskModeContext'
 import { useTrake } from '../../context/trakeContext'
 import { formatTime } from '../../utils/formatTime'
 import DresGate from '../DresLogin/DresGate'
 import './TrakePanel.css'
-import { useTaskMode } from '../../context/taskModeContext'
+
+type SubmitStatus = { ok: boolean; text: string; key: string }
 
 function TrakePanel() {
-    const { evaluationId } = useDres()
+    const { evaluationId, handleSessionExpired } = useDres()
     const { mode } = useTaskMode()
     const { frames, removeFrame, clearFrames } = useTrake()
     const [isOpen, setIsOpen] = useState(true)
     const [confirmText, setConfirmText] = useState('')
-    const [sentText, setSentText] = useState('')
+    const [isSending, setIsSending] = useState(false)
+    const [status, setStatus] = useState<SubmitStatus | null>(null)
 
     if (mode !== 'trake' || frames.length === 0) return null
 
@@ -21,20 +26,32 @@ function TrakePanel() {
     const preview = `TR-${videoId}-${frameIds.join(',')}`
     const sendKey = `${evaluationId} ${preview}`
     const isConfirming = confirmText === sendKey
-    const isSent = sentText === sendKey
+    const isSent = status?.ok === true && status.key === sendKey
 
-    function handleSubmit() {
+    async function handleSubmit() {
         if (!isConfirming) {
             setConfirmText(sendKey)
             return
         }
+        if (!evaluationId) return
 
-        console.log('Gửi TRAKE (giả lập):', { evaluationId, mode: 'trake', videoId, frameIds })
-        setSentText(sendKey)
+        setIsSending(true)
+        setStatus(null)
+        try {
+            const receipt = await submitApi({ mode: 'trake', evaluationId, videoId, frameIds })
+            setStatus({ ok: true, text: describeReceipt(receipt), key: sendKey })
+        } catch (reason) {
+            if (reason instanceof ApiError && reason.status === 401) handleSessionExpired()
+            setStatus({ ok: false, text: errorText(reason), key: sendKey })
+        } finally {
+            setIsSending(false)
+            setConfirmText('')
+        }
     }
 
     function getSubmitLabel() {
-        if (isSent) return '✓ Đã nộp (giả lập)'
+        if (isSending) return 'Đang nộp...'
+        if (isSent) return '✓ Đã nộp'
         if (isConfirming) return 'Bấm lần nữa để xác nhận'
         return 'Nộp TRAKE'
     }
@@ -65,6 +82,10 @@ function TrakePanel() {
 
                     <code>{preview}</code>
 
+                    {status && (
+                        <p className={status.ok ? 'trake-result ok' : 'trake-result error'}>{status.text}</p>
+                    )}
+
                     <div className="trake-actions">
                         <button type="button" onClick={clearFrames}>
                             Xóa chuỗi
@@ -73,7 +94,7 @@ function TrakePanel() {
                             <button
                                 type="button"
                                 className="trake-submit"
-                                disabled={isSent}
+                                disabled={isSent || isSending}
                                 onClick={handleSubmit}
                             >
                                 {getSubmitLabel()}

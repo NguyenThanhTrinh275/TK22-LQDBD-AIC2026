@@ -9,9 +9,13 @@ import SubmitPanel from '../SubmitPanel/SubmitPanel'
 import './ResultModal.css'
 import type { Keyframe } from '../../types/result'
 import { useTaskMode } from '../../context/taskModeContext'
+import ShotStrip from './ShotStrip'
+
+// Không rõ shot -> xem các keyframe trong khoảng ± 10 giây quanh frame
+const NEARBY_SECONDS = 10
 
 type ResultModalProps = {
-    result: Keyframe & { score?: number }
+    result: Keyframe & { score?: number; shot_start_frame?: number; shot_end_frame?: number }
     onClose: () => void
 }
 
@@ -25,6 +29,10 @@ function ResultModal({ result, onClose }: ResultModalProps) {
     useVideoShortcuts(videoRef, result.fps, onClose)
 
     const startSeconds = Math.max(0, result.timeMs / 1000 - 0.5)
+    const hasShot = (result.shot_end_frame ?? 0) > (result.shot_start_frame ?? 0)
+    const nearby = Math.round(NEARBY_SECONDS * result.fps)
+    const stripStart = hasShot ? result.shot_start_frame! : Math.max(0, result.keyframe_index - nearby)
+    const stripEnd = hasShot ? result.shot_end_frame! : result.keyframe_index + nearby
     const isTrafficVideo = result.video_id.startsWith('N')
     const isOtherVideo = frames.length > 0 && frames[0].videoId !== result.video_id
     const isAdded = !isOtherVideo && frames.some((frame) => frame.frameId === currentFrame)
@@ -39,6 +47,13 @@ function ResultModal({ result, onClose }: ResultModalProps) {
             frameId: Math.round(video.currentTime * result.fps),
             timeMs: Math.round(video.currentTime * 1000),
         }
+    }
+
+    function seekTo(frame: Keyframe) {
+        const video = videoRef.current
+        if (!video) return
+        video.pause()
+        video.currentTime = frame.timeMs / 1000
     }
 
     function handlePickSubmit() {
@@ -86,6 +101,14 @@ function ResultModal({ result, onClose }: ResultModalProps) {
                 />
 
                 <p className="modal-frame">Frame hiện tại: {currentFrame}</p>
+
+                <ShotStrip
+                    videoId={result.video_id}
+                    startFrame={stripStart}
+                    endFrame={stripEnd}
+                    currentFrame={currentFrame}
+                    onPick={seekTo}
+                />
 
                 <div className="modal-actions">
                     {mode === 'trake' ? (
